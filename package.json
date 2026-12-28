@@ -1,0 +1,46 @@
+{
+  "name": "text-layout-typescript",
+  "version": "0.1.0",
+  "description": "Synchronous OpenType shaping, bidirectional text, Unicode line wrapping and portable glyph outlines for Node.js and browsers.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.17"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:harfbuzz": "npm run build && node scripts/harfbuzz.mjs",
+    "test:package": "node scripts/package.mjs",
+    "format": "prettier --write src test scripts package.json tsconfig.json README.md",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "bidi-js": ">=1.1",
+    "fontkit": ">=3",
+    "linebreak": ">=2.2",
+    "unicode-properties": ">=2"
+  },
+  "devDependencies": {
+    "@types/node": ">=20",
+    "esbuild": ">=0.21",
+    "harfbuzzjs": ">=1.5",
+    "playwright": ">=1.50",
+    "prettier": ">=3",
+    "typescript": ">=5.9"
+  }
+}
