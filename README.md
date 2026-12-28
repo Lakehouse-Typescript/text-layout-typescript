@@ -1,8 +1,12 @@
-# Text Layout TypeScript
+# Text Layout TypeScript — Shape and wrap multilingual text
 
 Shape OpenType text, wrap multilingual paragraphs and draw the same glyph outlines in Node.js and browsers. Every operation runs synchronously after you supply the font bytes. The runtime uses JavaScript and the platform’s Unicode segmentation support.
 
-## Start with font bytes
+Node.js 20.17+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+
+<a id="start-with-font-bytes"></a>
+
+## Quick start
 
 Run these commands in the checkout, then install the resulting archive in your application with `npm install /path/to/text-layout-typescript-0.1.0.tgz`.
 
@@ -11,6 +15,8 @@ npm ci
 npm test
 npm pack
 ```
+
+Copy [Noto Sans](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSans-Regular.ttf) and [Noto Sans Arabic](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSansArabic-Regular.ttf) into your application’s working directory. The example measures an English word and lays out English and Arabic on the same line.
 
 ```ts
 import { readFileSync } from "node:fs"
@@ -31,7 +37,7 @@ const paragraph = layout.layout("Welcome مرحبا\nA second line", {
 })
 ```
 
-Each font has a unique `id` and supplies a `Uint8Array` or `ArrayBuffer`. In a browser, `await response.arrayBuffer()` provides the bytes. Use `postscriptName` to select a face from a collection. The first face is the default, and `fontId` selects a preferred face for each call. Fallback checks the registered faces in order for the whole grapheme. To limit a source to selected characters, supply inclusive code-point pairs such as `unicodeRanges: [[0x41, 0x5a], [0x61, 0x7a]]` for Latin letters. Omitting this option uses the full character map. For characters outside every face, the chosen font supplies its missing-glyph outline.
+Each font has a unique `id` and supplies a `Uint8Array` or `ArrayBuffer`. In a browser, `await response.arrayBuffer()` provides the bytes. Use `postscriptName` to select a face from a collection. The first face is the default, and `fontId` selects a preferred face for each call. Fallback checks the registered faces in order for the whole grapheme. To limit a source to selected characters, supply inclusive code-point pairs such as `unicodeRanges: [[0x41, 0x5a], [0x61, 0x7a]]` for Latin letters. Omitting this option uses the full character map. The chosen font supplies its default placeholder glyph for characters outside the registered character maps.
 
 ## Paint a paragraph
 
@@ -82,4 +88,4 @@ npm run test:package
 
 The differential check compares glyph IDs, advances and positions against HarfBuzz for four writing systems. The package check installs a fresh tarball, verifies the public TypeScript types and draws a multilingual line in Chromium. Use `npx playwright install chromium` to install the browser locally.
 
-The runtime uses [Fontkit](https://github.com/foliojs/fontkit), [bidi-js](https://github.com/lojjic/bidi-js) and [linebreak](https://github.com/foliojs/linebreak). The repository’s Noto test fonts are distributed under the [SIL Open Font License](test/fonts/OFL.txt). The library is licensed under Apache 2.0.
+The runtime uses [Fontkit](https://github.com/foliojs/fontkit), [bidi-js](https://github.com/lojjic/bidi-js) and [linebreak](https://github.com/foliojs/linebreak). The repository’s Noto test fonts are distributed under the [SIL Open Font License](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/OFL.txt). The library is licensed under Apache 2.0.
