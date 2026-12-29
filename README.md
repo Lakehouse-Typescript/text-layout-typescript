@@ -1,6 +1,6 @@
-# Text Layout TypeScript — Shape and wrap multilingual text
+# Text Layout TypeScript
 
-Shape OpenType text, wrap multilingual paragraphs and draw the same glyph outlines in Node.js and browsers. Every operation runs synchronously after you supply the font bytes. The runtime uses JavaScript and the platform’s Unicode segmentation support.
+Measure a line of English and Arabic text, wrap it to fit a column and draw the glyphs in Node.js or a browser. Once you supply the OpenType fonts, shaping and wrapping run synchronously using JavaScript and the platform’s Unicode segmentation support.
 
 Node.js 20.17+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
@@ -8,7 +8,7 @@ Node.js 20.17+ · [Quick start](#quick-start) · [Features](https://github.com/L
 
 ## Quick start
 
-Run these commands in the checkout, then install the resulting archive in your application with `npm install /path/to/text-layout-typescript-0.1.0.tgz`.
+Build and test the package from the repository root, then create a local archive.
 
 ```sh
 npm ci
@@ -16,7 +16,9 @@ npm test
 npm pack
 ```
 
-Copy [Noto Sans](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSans-Regular.ttf) and [Noto Sans Arabic](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSansArabic-Regular.ttf) into your application’s working directory. The example measures an English word and lays out English and Arabic on the same line.
+In your application directory, install the archive with `npm install /path/to/text-layout-typescript-0.1.0.tgz`. Replace the example path with the path to the file you just packed.
+
+Copy [Noto Sans](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSans-Regular.ttf) and [Noto Sans Arabic](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSansArabic-Regular.ttf) into your application’s working directory. Save the example below as `layout.mjs` alongside the fonts and run `node layout.mjs`.
 
 ```ts
 import { readFileSync } from "node:fs"
@@ -35,13 +37,27 @@ const paragraph = layout.layout("Welcome مرحبا\nA second line", {
   lineHeight: 36,
   align: "start",
 })
+
+console.log(
+  width.toFixed(2),
+  runs.map((run) => run.fontId),
+  paragraph.lines.length,
+)
 ```
 
-Each font has a unique `id` and supplies a `Uint8Array` or `ArrayBuffer`. In a browser, `await response.arrayBuffer()` provides the bytes. Use `postscriptName` to select a face from a collection. The first face is the default, and `fontId` selects a preferred face for each call. Fallback checks the registered faces in order for the whole grapheme. To limit a source to selected characters, supply inclusive code-point pairs such as `unicodeRanges: [[0x41, 0x5a], [0x61, 0x7a]]` for Latin letters. Omitting this option uses the full character map. The chosen font supplies its default placeholder glyph for characters outside the registered character maps.
+You’ll see `103.58`, `[ 'latin', 'arabic' ]` and `2`. Those are the width of `Welcome` in pixels, the fonts used for the bilingual greeting and the number of lines in the paragraph.
+
+## Choose a font
+
+- Give each font a unique `id` and supply its bytes as a `Uint8Array` or `ArrayBuffer`. In a browser, use `await response.arrayBuffer()`.
+- Use `postscriptName` to select a face from a collection. The first registered face is the default. Set `fontId` to prefer another face for a call.
+- To restrict a font to selected characters, set inclusive code-point pairs in `unicodeRanges`. For example, `[[0x41, 0x5a], [0x61, 0x7a]]` selects the basic Latin letters. The default uses the full character map.
+
+The library picks the first registered font that covers the whole grapheme. If the character is outside all the available maps, the chosen font supplies its placeholder glyph.
 
 ## Paint a paragraph
 
-Canvas 2D and Skia use the same pixel coordinates. The origin is at the top left and y increases downward. Each line’s `baseline` is relative to the paragraph top.
+Start with `layout` and `paragraph` from the quick start and a Canvas 2D context called `context`. The following loop places the paragraph 12 pixels from the left and 8 from the top. Each line’s `baseline` is measured down from the paragraph top, in both Canvas 2D and Skia.
 
 ```ts
 context.beginPath()

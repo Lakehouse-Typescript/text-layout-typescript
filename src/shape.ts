@@ -45,17 +45,37 @@ interface Span {
 }
 
 function spans(faces: Face[], text: string, embedding: EmbeddingLevels, start: number, end: number) {
+  const line = text.slice(start, end)
+  const level = embedding.levels[start]
+  // A printable ASCII label uses one script and has no combining sequences.
+  // Preserve full itemization for mirrored text, mixed levels or fallback.
+  if (!(level % 2) && /^[ -~]+$/.test(line)) {
+    let i = start
+    while (i < end && embedding.levels[i] === level && covers(faces[0], text.charCodeAt(i))) i++
+    if (i === end) return [{ start, end, face: faces[0], text: line, level }]
+  }
   const result: Span[] = []
-  for (const { index, segment } of graphemes.segment(text.slice(start, end))) {
+  for (const { index, segment } of graphemes.segment(line)) {
     const pos = start + index
     const level = embedding.levels[pos]
-    const clean = segment.replace(/\t/g, " ").replace(/[\p{Bidi_Control}\u00ad\u200b\ufeff]/gu, "")
+    const previous = result.at(-1)
+    let clean = segment.replace(/\t/g, " ").replace(/[\p{Bidi_Control}\u00ad\u200b\ufeff]/gu, "")
+    if (segment === "\u00ad" && pos + 1 === end && end < text.length) {
+      // Shape the discretionary hyphen alongside its word, including its
+      // kerning and direction. Keep the original UTF-16 range for selection.
+      const unicode = previous && covers(previous.face, 0x2010)
+      if (previous && (unicode || covers(previous.face, 0x2d))) {
+        previous.text += unicode ? "\u2010" : "-"
+        previous.end = end
+        continue
+      }
+      clean = faces.some((face) => covers(face, 0x2010)) ? "\u2010" : "-"
+    }
     if (!clean) continue
     const value = level % 2 ? Array.from(clean, (c) => bidi.getMirroredCharacter(c) ?? c).join("") : clean
     const face = chooseFace(faces, value)
     const name = getScript(value.codePointAt(0)!)
     const script = name === "Common" || name === "Inherited" || name === "Unknown" ? undefined : name
-    const previous = result.at(-1)
     if (
       previous &&
       previous.level === level &&

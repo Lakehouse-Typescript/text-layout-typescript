@@ -189,3 +189,67 @@ test("Unicode ranges narrow eligible faces while preserving complete graphemes",
   deepEqual(new TextLayout([fonts[0]]).shape("office", style), layout.shape("office", style))
   throws(() => new TextLayout([{ ...upper, unicodeRanges: [[100, 10]] }]), /code-point/)
 })
+
+test("a discretionary hyphen participates in fitting only at the chosen wrap", () => {
+  const word = "Inter\u00adnational"
+  const shown = "Inter\u2010"
+  const width = layout.measure(shown, style)
+  const first = layout.layout(word, { ...style, width }).lines[0]
+  equal(first.text, word.slice(0, 6))
+  equal(first.end, 6)
+  close(first.width, width)
+  deepEqual(first.runs, layout.shape(shown, style))
+  close(layout.measure(word, style), layout.measure("International", style))
+  for (const text of [word, "Inter\u00ad", "Inter\u00ad\nnext"]) {
+    const line = layout.layout(text, { ...style, width: 300 }).lines[0]
+    close(line.width, layout.measure(line.text.replace("\u00ad", ""), style))
+  }
+  const source = "See " + word
+  const fit = layout.measure("See Inter", style) + 1
+  deepEqual(
+    layout.layout(source, { ...style, width: fit }).lines.map((line) => line.text),
+    ["See", "Inter\u00ad", "national"],
+  )
+})
+
+test("a wrapped Hebrew label keeps the hyphen in the same font and source range", () => {
+  const options = { ...style, width: 33, direction: "rtl" }
+  const line = layout.layout("A\nשל\u00adום", options).lines[1]
+  const [run] = line.runs
+  equal(line.runs.length, 1)
+  equal(run.fontId, "Hebrew")
+  equal(run.direction, "rtl")
+  deepEqual([run.start, run.end], [2, 5])
+  deepEqual(run.glyphs, layout.shape("של\u2010", { ...options, fontId: "Hebrew" })[0].glyphs)
+  close(line.x + line.width, 33)
+})
+
+test("label reuse keeps returned runs private and observes every style edit", () => {
+  const label = "Office AV שלום"
+  const mutable = { fontSize: 18, features: { kern: true, liga: true } }
+  const expected = layout.shape(label, mutable)
+  const current = layout.shape(label, mutable)
+  current[0].glyphs[0].x = 999
+  current[0].glyphs.pop()
+  current[0].width = 0
+  current.pop()
+  deepEqual(layout.shape(label, mutable), expected)
+  close(layout.measure(label, mutable), expected.at(-1).x + expected.at(-1).width)
+  const comparison = new TextLayout(fonts)
+  for (const update of [
+    { fontSize: 24 },
+    { letterSpacing: 2 },
+    { wordSpacing: 5 },
+    { direction: "rtl" },
+    { fontId: "Hebrew" },
+    { language: "TRK" },
+  ]) {
+    Object.assign(mutable, update)
+    deepEqual(layout.shape(label, mutable), comparison.shape(label, mutable))
+  }
+  mutable.features.kern = false
+  mutable.features.liga = false
+  deepEqual(layout.shape(label, mutable), comparison.shape(label, mutable))
+  for (let i = 0; i < 256; i++) layout.measure("Row " + i, style)
+  deepEqual(layout.shape(label, { fontSize: 18, features: { kern: true, liga: true } }), expected)
+})
