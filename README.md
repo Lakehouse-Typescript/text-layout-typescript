@@ -2,7 +2,7 @@
 
 Measure a line of English and Arabic text, wrap it to fit a column and draw the glyphs in Node.js or a browser. Once you supply the OpenType fonts, shaping and wrapping run synchronously using JavaScript and the platform’s Unicode segmentation support.
 
-Node.js 20.17+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 20.17+ · [Quick start](#quick-start) · [Next step](#check-a-label-at-two-widths) · [Features](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 <a id="start-with-font-bytes"></a>
 
@@ -92,6 +92,10 @@ const png = surface.encodeToBytes()
 - `breakPoints(text)` returns Unicode line-break opportunities, including the end of a nonempty string. `layout(text, options)` respects explicit line breaks, including empty lines, and shapes each wrapped line with its paragraph’s bidirectional levels.
 - Set `width` to constrain wrapping. The default `wrap: "word"` keeps whole words together, allowing a word wider than the limit to occupy its own line. Choose `"grapheme"` for narrow columns or `"none"` for explicit line breaks only. The line’s source range covers its visible text, with soft-wrap spaces consumed between lines.
 - `align` accepts `start`, `end`, `left`, `right` or `center`. The result reports the widest line advance and total paragraph height. `lineHeight` controls the line advance. The default uses the participating fonts’ metrics.
+
+## Check a label at two widths
+
+Measure the same paragraph at full and half width with the same font. Compare the line breaks, then pass the measured lines to [CSS Fragmentation](https://github.com/Lakehouse-Typescript/css-fragmentation-typescript) to see how they fit into columns.
 
 ## Development
 
