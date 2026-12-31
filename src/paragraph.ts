@@ -77,15 +77,27 @@ export function paragraph(faces: Face[], text: string, style: LayoutOptions): Pa
         let end = points[i]
         if (wrap === "word" && end < value.length) while (end > start && /[ \t]/.test(value[end - 1])) end--
         const runs = shapeLine(faces, value, style, embedding, start, end)
-        return { i, end, runs, width: advance(runs) }
+        const fits = advance(runs) <= width
+        // A visible hyphen can be wider than the rest of the word. Only
+        // stop probing if the prefix also overflows with the hyphen hidden.
+        let prefixEnd = end
+        if (!fits && end < value.length) {
+          while (prefixEnd > start && value[prefixEnd - 1] === "\u00ad") {
+            prefixEnd--
+          }
+        }
+        const canExtend =
+          fits ||
+          (prefixEnd < end && advance(shapeLine(faces, value, style, embedding, start, prefixEnd)) <= width)
+        return { i, end, runs, fits, canExtend, prefixEnd }
       }
       // Exponential probes bound work on long paragraphs with narrow lines.
       let best = candidate(first)
-      if (best.width <= width) {
+      if (best.canExtend) {
         let upper = points.length
         for (let step = 1; first + step < points.length; step *= 2) {
           const next = candidate(first + step)
-          if (next.width > width) {
+          if (!next.canExtend) {
             upper = next.i
             break
           }
@@ -93,9 +105,21 @@ export function paragraph(faces: Face[], text: string, style: LayoutOptions): Pa
         }
         while (best.i + 1 < upper) {
           const next = candidate(Math.floor((best.i + upper) / 2))
-          if (next.width > width) upper = next.i
-          else best = next
+          if (!next.canExtend) {
+            upper = next.i
+          } else {
+            best = next
+          }
         }
+      }
+      // If the visible hyphen still overflows, fall back to an earlier
+      // break. Adjacent soft hyphens all render the same prefix.
+      while (!best.fits && best.i > first) {
+        let i = best.i - 1
+        while (i > first && points[i] > best.prefixEnd) {
+          i--
+        }
+        best = candidate(i)
       }
       emit(start, best.end, best.runs)
       start = points[best.i]

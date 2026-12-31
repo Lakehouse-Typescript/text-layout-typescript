@@ -212,6 +212,36 @@ test("a discretionary hyphen participates in fitting only at the chosen wrap", (
   )
 })
 
+test("a wide discretionary hyphen does not force a break when the whole word fits", () => {
+  const width = layout.measure("sushi", style)
+  ok(layout.measure("sush\u2010", style) > width)
+  for (const wrap of ["word", "grapheme"]) {
+    for (const word of ["sush\u00adi", "sush\u00ad\u00adi"]) {
+      const block = layout.layout(word, { ...style, width, wrap })
+      equal(block.lines.length, 1)
+      const [line] = block.lines
+      equal(line.text, word)
+      equal(line.end, word.length)
+      close(line.width, width)
+      deepEqual(line.runs, layout.shape(word, style))
+    }
+  }
+})
+
+test("word wrapping can fit past a hyphen without swallowing the next word", () => {
+  const label = "See tax\u00adi"
+  const width = layout.measure("See taxi", style)
+  const block = layout.layout(label + " now", { ...style, width })
+  deepEqual(
+    block.lines.map((line) => [line.text, line.start, line.end]),
+    [
+      [label, 0, label.length],
+      ["now", label.length + 1, label.length + 4],
+    ],
+  )
+  close(block.lines[0].width, width)
+})
+
 test("a wrapped Hebrew label keeps the hyphen in the same font and source range", () => {
   const options = { ...style, width: 33, direction: "rtl" }
   const line = layout.layout("A\nשל\u00adום", options).lines[1]
