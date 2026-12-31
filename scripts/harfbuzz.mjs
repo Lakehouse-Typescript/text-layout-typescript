@@ -10,6 +10,7 @@ const cases = [
     [
       "ffi",
       "AVATAR",
+      "A\u2060V",
       "office",
       "Crème",
       "e\u0301",
@@ -21,7 +22,7 @@ const cases = [
       "(hello)",
     ],
   ],
-  ["Arabic", ["سلام", "السلام", "مرحبا", "مَرْحَبًا", "الْعَرَبِيَّةُ", "كتاب"]],
+  ["Arabic", ["سلام", "سل\u2060ام", "السلام", "مرحبا", "مَرْحَبًا", "الْعَرَبِيَّةُ", "كتاب"]],
   ["Hebrew", ["שלום", "עולם", "שָׁלוֹם"]],
   ["Devanagari", ["भारत", "हिन्दी", "नमस्ते", "कर्म", "क्षि"]],
 ]
@@ -35,6 +36,8 @@ for (const [suffix, texts] of cases) {
   for (const text of texts) {
     const buffer = new hb.Buffer()
     buffer.addText(text)
+    // TextLayout omits invisible controls from its returned glyphs.
+    buffer.setFlags(hb.BufferFlag.REMOVE_DEFAULT_IGNORABLES)
     buffer.guessSegmentProperties()
     hb.shape(font, buffer)
     let x = 0

@@ -7,6 +7,7 @@
 - Use `measure` for a line’s advance and `metrics` for ascent, descent and line gap. `shape` returns positioned glyphs in visual order with source ranges for the original text.
 - Choose a preferred font and apply fallback to complete graphemes. Adjust kerning, ligatures, letter spacing or word spacing for the selected style.
 - [Wrap a paragraph](README.md#measurements-and-wrapping) at words, grapheme boundaries or explicit line breaks. Each line carries its own baseline, width and horizontal offset.
+- Use a zero-width space (`\u200b`) to allow a word break or a word joiner (`\u2060`) to prevent one. Invisible controls stay with nearby text in narrow columns and keep their original source offsets.
 - Insert a soft hyphen (`\u00ad`) to offer a break inside a long label. A line ending at that break includes the visible hyphen in its glyphs and width. Its text and offsets preserve the source.
 - Reuse a `TextLayout` instance across chart panels and print previews. It keeps a bounded set of recently shaped labels and gives each caller independent glyph positions.
 

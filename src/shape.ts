@@ -6,6 +6,11 @@ import type { TextStyle, GlyphRun } from "./types.js"
 const bidi: Bidi = (factory as unknown as () => Bidi)()
 export const graphemes = new Intl.Segmenter("und", { granularity: "grapheme" })
 export const levels = (text: string, style: TextStyle) => bidi.getEmbeddingLevels(text, style.direction)
+
+// These controls form their own graphemes. Keep them for bidi and line
+// breaking, but omit them from font selection and letter spacing.
+export const hiddenControl = /^[\p{Bidi_Control}\u00ad\u200b\u2060\ufeff]$/u
+
 export interface Face {
   id: string
   font: Font
@@ -59,7 +64,7 @@ function spans(faces: Face[], text: string, embedding: EmbeddingLevels, start: n
     const pos = start + index
     const level = embedding.levels[pos]
     const previous = result.at(-1)
-    let clean = segment.replace(/\t/g, " ").replace(/[\p{Bidi_Control}\u00ad\u200b\ufeff]/gu, "")
+    let clean = segment === "\t" ? " " : segment
     if (segment === "\u00ad" && pos + 1 === end && end < text.length) {
       // Shape the discretionary hyphen alongside its word, including its
       // kerning and direction. Keep the original UTF-16 range for selection.
@@ -70,8 +75,9 @@ function spans(faces: Face[], text: string, embedding: EmbeddingLevels, start: n
         continue
       }
       clean = faces.some((face) => covers(face, 0x2010)) ? "\u2010" : "-"
+    } else if (hiddenControl.test(segment)) {
+      continue
     }
-    if (!clean) continue
     const value = level % 2 ? Array.from(clean, (c) => bidi.getMirroredCharacter(c) ?? c).join("") : clean
     const face = chooseFace(faces, value)
     const name = getScript(value.codePointAt(0)!)

@@ -93,6 +93,21 @@ test("line break opportunities use UTF-16 offsets, hard breaks and nonbreaking s
   deepEqual(layout.breakPoints("👨‍👩‍👧‍👧"), [11])
 })
 
+test("word joiners prevent breaks without disrupting kerning, spacing or Arabic shaping", () => {
+  for (const [text, plain] of [
+    ["A\u2060V", "AV"],
+    ["سل\u2060ام", "سلام"],
+  ]) {
+    for (const options of [style, { ...style, letterSpacing: 2 }]) {
+      const [expected] = layout.shape(plain, options)
+      deepEqual(layout.shape(text, options), [{ ...expected, end: text.length }])
+    }
+  }
+  const joined = "A \u2060B"
+  deepEqual(layout.breakPoints(joined), [joined.length])
+  equal(layout.layout(joined, { ...style, width: 1 }).lines.length, 1)
+})
+
 test("word wrapping preserves logical source ranges, newlines and a trailing empty line", () => {
   const source = "one two three\r\n\nnext\n"
   const width = layout.measure("one two", style)
@@ -122,6 +137,53 @@ test("grapheme wrapping makes progress even with a zero-width column", () => {
     values,
   )
   equal(block.lines.at(-1).end, text.length)
+})
+
+test("narrow grapheme lines keep formatting controls with text and preserve source offsets", () => {
+  const text = "\u2066a\u200b\u200bb\u00ad\u00adc\u2069"
+  const block = layout.layout(text, { ...style, width: 1, wrap: "grapheme", lineHeight: 24 })
+  equal(block.height, 72)
+  deepEqual(
+    block.lines.map((line) => [line.start, line.end, line.runs[0].start, line.runs[0].end]),
+    [
+      [0, 2, 1, 2],
+      [2, 5, 4, 5],
+      [5, 9, 7, 8],
+    ],
+  )
+  equal(block.lines.map((line) => line.text).join(""), text)
+  deepEqual(
+    block.lines.map((line) => line.width),
+    ["a", "b", "c"].map((char) => layout.measure(char, style)),
+  )
+})
+
+test("word wrapping skips empty candidates without changing Unicode break opportunities", () => {
+  const text = "\u200b  hi\u200bthere\u200b\u2069"
+  deepEqual(layout.breakPoints(text), [3, 6, 12, 13])
+  const block = layout.layout(text, { ...style, width: 0 })
+  deepEqual(
+    block.lines.map((line) => [line.text, line.start, line.end]),
+    [
+      ["\u200b  hi\u200b", 0, 6],
+      ["there\u200b\u2069", 6, 13],
+    ],
+  )
+})
+
+test("explicit breaks still delimit empty and control-only lines", () => {
+  const text = "\ufeffA\u2060\r\n\u200b\u00ad\u2069\n"
+  for (const wrap of ["word", "grapheme"]) {
+    const block = layout.layout(text, { ...style, width: 0, wrap })
+    deepEqual(
+      block.lines.map((line) => [line.text, line.start, line.end, line.runs.length]),
+      [
+        ["\ufeffA\u2060", 0, 3, 1],
+        ["\u200b\u00ad\u2069", 5, 8, 0],
+        ["", 9, 9, 0],
+      ],
+    )
+  }
 })
 
 test("alignment uses each paragraph's own base direction and line baseline", () => {
