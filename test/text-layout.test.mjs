@@ -84,6 +84,45 @@ test("mixed directions keep digits in logical order and mirror RTL brackets", ()
   deepEqual(layout.shape("\u2066שלום\u2069", style)[0].glyphs, layout.shape("שלום", style)[0].glyphs)
 })
 
+test("leading emoji keep the paragraph direction across wraps and explicit overrides", () => {
+  for (const text of ["😀 مرحبا", "👩‍💻 שלום"]) {
+    const options = { ...style, width: 300 }
+    const [line] = layout.layout(text, options).lines
+    close(line.x + line.width, options.width)
+    const split = text.indexOf(" ") + 1
+    deepEqual(
+      line.runs.map((run) => [run.start, run.end, run.direction]),
+      [
+        [split, text.length, "rtl"],
+        [0, split, "rtl"],
+      ],
+    )
+    equal(layout.layout(text, { ...options, direction: "ltr" }).lines[0].x, 0)
+    const narrow = layout.layout(text, { ...options, width: 1 })
+    equal(narrow.lines.length, 2)
+    for (const part of narrow.lines) {
+      close(part.x + part.width, 1)
+      equal(part.text, text.slice(part.start, part.end))
+    }
+  }
+})
+
+test("supplementary characters use their own direction without shifting UTF-16 ranges", () => {
+  const text = "שלום 😀 123"
+  deepEqual(
+    layout.shape(text, style).map((run) => [text.slice(run.start, run.end), run.direction]),
+    [
+      ["123", "ltr"],
+      [" 😀 ", "rtl"],
+      ["שלום", "rtl"],
+    ],
+  )
+  // An Adlam letter is strong RTL even when the next word is Latin.
+  const [line] = layout.layout("\u{1e90f} abc", { ...style, width: 200 }).lines
+  close(line.x + line.width, 200)
+  equal(line.runs.at(-1).direction, "rtl")
+})
+
 test("line break opportunities use UTF-16 offsets, hard breaks and nonbreaking spaces", () => {
   deepEqual(layout.breakPoints(""), [])
   deepEqual(layout.breakPoints("A\u00a0B C"), [4, 5])

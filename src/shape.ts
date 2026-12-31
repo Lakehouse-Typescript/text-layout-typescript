@@ -1,11 +1,55 @@
-import factory, { type Bidi, type EmbeddingLevels } from "bidi-js"
+import factory, { type Bidi, type BidiCharTypeName, type EmbeddingLevels } from "bidi-js"
 import type { Font } from "fontkit"
 import { getScript } from "unicode-properties"
 import type { TextStyle, GlyphRun } from "./types.js"
 
 const bidi: Bidi = (factory as unknown as () => Bidi)()
 export const graphemes = new Intl.Segmenter("und", { granularity: "grapheme" })
-export const levels = (text: string, style: TextStyle) => bidi.getEmbeddingLevels(text, style.direction)
+
+// bidi-js indexes UTF-16 units, so a surrogate pair otherwise looks like
+// two strong LTR letters. Use one BMP character of the same bidi class
+// for analysis only. Font selection and shaping use the original text.
+const bidiSamples: Partial<Record<BidiCharTypeName, string>> = {
+  AL: "ا",
+  AN: "١",
+  BN: "\u200b",
+  EN: "0",
+  ET: "$",
+  L: "a",
+  NSM: "\u0301",
+  ON: "\ufffc",
+  R: "א",
+}
+
+interface Embedding extends EmbeddingLevels {
+  bidiText: string
+  indexAt: (offset: number) => number
+}
+
+const identity = (offset: number) => offset
+
+export function levels(text: string, style: TextStyle): Embedding {
+  const bidiText = text.replace(
+    /[\u{10000}-\u{10ffff}]/gu,
+    (char) => bidiSamples[bidi.getBidiCharTypeName(char)] ?? "a",
+  )
+  const embedding = bidi.getEmbeddingLevels(bidiText, style.direction)
+  if (bidiText === text) {
+    return { ...embedding, bidiText, indexAt: identity }
+  }
+  // Map source offsets once per paragraph, including the exclusive end.
+  const indices = new Uint32Array(text.length + 1)
+  let index = 0
+  for (let i = 0; i < text.length; i++) {
+    indices[i] = index
+    if (text.codePointAt(i)! > 0xffff) {
+      indices[++i] = index
+    }
+    index++
+  }
+  indices[text.length] = index
+  return { ...embedding, bidiText, indexAt: (offset) => indices[offset] }
+}
 
 // These controls form their own graphemes. Keep them for bidi and line
 // breaking, but omit them from font selection and letter spacing.
@@ -49,20 +93,23 @@ interface Span {
   text: string
 }
 
-function spans(faces: Face[], text: string, embedding: EmbeddingLevels, start: number, end: number) {
+function spans(faces: Face[], text: string, embedding: Embedding, start: number, end: number) {
   const line = text.slice(start, end)
-  const level = embedding.levels[start]
+  const { indexAt, levels } = embedding
+  const level = levels[indexAt(start)]
   // A printable ASCII label uses one script and has no combining sequences.
   // Preserve full itemization for mirrored text, mixed levels or fallback.
   if (!(level % 2) && /^[ -~]+$/.test(line)) {
     let i = start
-    while (i < end && embedding.levels[i] === level && covers(faces[0], text.charCodeAt(i))) i++
+    while (i < end && levels[indexAt(i)] === level && covers(faces[0], text.charCodeAt(i))) {
+      i++
+    }
     if (i === end) return [{ start, end, face: faces[0], text: line, level }]
   }
   const result: Span[] = []
   for (const { index, segment } of graphemes.segment(line)) {
     const pos = start + index
-    const level = embedding.levels[pos]
+    const level = levels[indexAt(pos)]
     const previous = result.at(-1)
     let clean = segment === "\t" ? " " : segment
     if (segment === "\u00ad" && pos + 1 === end && end < text.length) {
@@ -93,14 +140,27 @@ function spans(faces: Face[], text: string, embedding: EmbeddingLevels, start: n
       previous.text += value
     } else result.push({ start: pos, end: pos + segment.length, level, face, script, text: value })
   }
-  if (result.length < 2) return result
+  return visualOrder(result, embedding, indexAt(start), indexAt(end))
+}
+
+function visualOrder(spans: Span[], embedding: Embedding, start: number, end: number) {
+  if (spans.length < 2) {
+    return spans
+  }
   // Reorder spans for this line only. The shaper handles glyph order within each span.
   const order = new Int32Array(end - start)
-  for (let i = 0; i < result.length; i++) order.fill(i + 1, result[i].start - start, result[i].end - start)
-  for (const [a, b] of bidi.getReorderSegments(text, embedding, start, end - 1))
+  for (const [i, span] of spans.entries()) {
+    order.fill(i + 1, embedding.indexAt(span.start) - start, embedding.indexAt(span.end) - start)
+  }
+  for (const [a, b] of bidi.getReorderSegments(embedding.bidiText, embedding, start, end - 1)) {
     order.subarray(a - start, b + 1 - start).reverse()
+  }
   const visual: Span[] = []
-  for (const index of new Set(order)) if (index) visual.push(result[index - 1])
+  for (const index of new Set(order)) {
+    if (index) {
+      visual.push(spans[index - 1])
+    }
+  }
   return visual
 }
 
@@ -108,7 +168,7 @@ export function shapeLine(
   faces: Face[],
   text: string,
   style: TextStyle,
-  embedding: EmbeddingLevels,
+  embedding: Embedding,
   start: number,
   end: number,
 ) {
