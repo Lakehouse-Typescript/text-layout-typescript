@@ -1,5 +1,7 @@
 # Text Layout TypeScript features
 
+[Project overview](README.md) · [Quick start](README.md#quick-start)
+
 [Build the package](README.md#quick-start) and run `npm test` to exercise the [multilingual examples](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/text-layout.test.mjs). The [bundled fonts](https://github.com/Lakehouse-Typescript/text-layout-typescript/tree/main/test/fonts/) cover Latin, Arabic, Hebrew and Devanagari text.
 
 ## Measure and shape text

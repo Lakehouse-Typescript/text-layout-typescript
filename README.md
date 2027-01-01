@@ -2,7 +2,7 @@
 
 Measure a line of English and Arabic text, wrap it to fit a column and draw the glyphs in Node.js or a browser. Once you supply the OpenType fonts, shaping and wrapping run synchronously using JavaScript and the platform’s Unicode segmentation support.
 
-Node.js 20.17+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Next step](#check-a-label-at-two-widths) · [Features](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 20.17+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Check a label at two widths](#check-a-label-at-two-widths) · [Features](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ## Install from source
 
@@ -28,7 +28,7 @@ The word `Welcome` measures `103.58` pixels in Noto Sans at 24 pixels.
 
 ## Quick start
 
-Run `cd "$app"` to open the temporary app from [Install from source](#install-from-source). For your own app, copy [Noto Sans](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSans-Regular.ttf) and [Noto Sans Arabic](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSansArabic-Regular.ttf) into its working directory. Save the example below as `layout.mjs` alongside the fonts and run `node layout.mjs`.
+Lay out a bilingual greeting and check which fonts render each part. Run `cd "$app"` to open the temporary app from [Install from source](#install-from-source). For your own app, copy [Noto Sans](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSans-Regular.ttf) and [Noto Sans Arabic](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSansArabic-Regular.ttf) into its working directory. Save the example below as `layout.mjs` alongside the fonts and run `node layout.mjs`.
 
 ```ts
 import { readFileSync } from "node:fs"
