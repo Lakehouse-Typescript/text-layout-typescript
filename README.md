@@ -2,23 +2,33 @@
 
 Measure a line of English and Arabic text, wrap it to fit a column and draw the glyphs in Node.js or a browser. Once you supply the OpenType fonts, shaping and wrapping run synchronously using JavaScript and the platform’s Unicode segmentation support.
 
-Node.js 20.17+ · [Quick start](#quick-start) · [Next step](#check-a-label-at-two-widths) · [Features](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 20.17+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Next step](#check-a-label-at-two-widths) · [Features](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+
+## Install from source
+
+From the repository root, install the local build in a temporary app and copy the two fonts for the quick start.
+
+```sh
+npm install
+app=$(mktemp -d)
+npm pack --silent --pack-destination "$app"
+npm --prefix "$app" install "$app"/*.tgz
+cp test/fonts/NotoSans-Regular.ttf test/fonts/NotoSansArabic-Regular.ttf "$app"
+(cd "$app" && node --input-type=module -e '
+  import { readFileSync } from "node:fs"
+  import { TextLayout } from "text-layout-typescript"
+  const layout = new TextLayout([{ id: "latin", data: readFileSync("NotoSans-Regular.ttf") }])
+  console.log(layout.measure("Welcome", { fontSize: 24 }).toFixed(2))
+')
+```
+
+The word `Welcome` measures `103.58` pixels in Noto Sans at 24 pixels.
 
 <a id="start-with-font-bytes"></a>
 
 ## Quick start
 
-Build and test the package from the repository root, then create a local archive.
-
-```sh
-npm ci
-npm test
-npm pack
-```
-
-In your application directory, install the archive with `npm install /path/to/text-layout-typescript-0.1.0.tgz`. Replace the example path with the path to the file you just packed.
-
-Copy [Noto Sans](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSans-Regular.ttf) and [Noto Sans Arabic](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSansArabic-Regular.ttf) into your application’s working directory. Save the example below as `layout.mjs` alongside the fonts and run `node layout.mjs`.
+Run `cd "$app"` to open the temporary app from [Install from source](#install-from-source). For your own app, copy [Noto Sans](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSans-Regular.ttf) and [Noto Sans Arabic](https://github.com/Lakehouse-Typescript/text-layout-typescript/blob/main/test/fonts/NotoSansArabic-Regular.ttf) into its working directory. Save the example below as `layout.mjs` alongside the fonts and run `node layout.mjs`.
 
 ```ts
 import { readFileSync } from "node:fs"
@@ -98,6 +108,8 @@ const png = surface.encodeToBytes()
 Measure the same paragraph at full and half width with the same font. Compare the line breaks, then pass the measured lines to [CSS Fragmentation](https://github.com/Lakehouse-Typescript/css-fragmentation-typescript) to see how they fit into columns.
 
 ## Development
+
+Run these checks from the repository root. To start with the locked dependency versions, use `npm ci` in the first step.
 
 ```sh
 npm install

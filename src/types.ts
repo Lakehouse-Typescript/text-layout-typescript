@@ -1,10 +1,13 @@
+/** Inclusive start and end code points for a font face. */
+export type UnicodeRange = readonly [start: number, end: number]
+
 export interface FontSource {
   id: string
   data: Uint8Array | ArrayBuffer
   /** Select a single face from a collection. */
   postscriptName?: string
   /** Inclusive Unicode code-point ranges eligible for this face during fallback. */
-  unicodeRanges?: readonly (readonly [number, number])[]
+  unicodeRanges?: readonly UnicodeRange[]
 }
 
 export interface TextStyle {
