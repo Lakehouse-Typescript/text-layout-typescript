@@ -1,4 +1,4 @@
-# Text Layout TypeScript
+# Text Layout TypeScript - Shape, measure and wrap multilingual text
 
 Measure a line of English and Arabic text, wrap it to fit a column and draw the glyphs in Node.js or a browser. Once you supply the OpenType fonts, shaping and wrapping run synchronously using JavaScript and the platform’s Unicode segmentation support.
 
