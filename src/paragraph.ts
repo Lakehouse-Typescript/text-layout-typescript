@@ -51,7 +51,7 @@ function firstContent(text: string, start: number, wrap: "word" | "grapheme") {
 
 export function paragraph(faces: Face[], text: string, style: LayoutOptions): Paragraph {
   const { width = Infinity, lineHeight, align = "start", wrap = "word" } = style
-  if (!(width >= 0)) throw new RangeError("Expected a non-negative width")
+  if (typeof width !== "number" || !(width >= 0)) throw new RangeError("Expected a non-negative width")
   if (lineHeight !== undefined && (!Number.isFinite(lineHeight) || lineHeight < 0))
     throw new RangeError("Expected a non-negative finite lineHeight")
   if (!["none", "word", "grapheme"].includes(wrap)) throw new TypeError("Unexpected wrapping mode")
@@ -96,18 +96,22 @@ export function paragraph(faces: Face[], text: string, style: LayoutOptions): Pa
       emit(0, value.length, shapeLine(faces, value, style, embedding, 0, value.length))
       return
     }
-    const points = wrapPoints(value, wrap)
+    // Hard breaks (including CRLF) were split before entering this block.
+    // Every remaining ASCII grapheme occupies exactly one UTF-16 unit.
+    const points = wrap === "grapheme" && !/[^\x00-\x7f]/.test(value) ? undefined : wrapPoints(value, wrap)
+    const count = points?.length ?? value.length
+    const point = (i: number) => (points ? points[i] : i + 1)
     let start = 0,
       first = 0
-    while (first < points.length) {
+    while (first < count) {
       // Start probing at a break with content. Keep the original start for
       // source offsets and retain one line for a control-only paragraph.
       const content = firstContent(value, start, wrap)
-      while (first + 1 < points.length && points[first] <= content) {
+      while (first + 1 < count && point(first) <= content) {
         first++
       }
       function candidate(i: number) {
-        let end = points[i]
+        let end = point(i)
         if (wrap === "word" && end < value.length) while (end > start && /[ \t]/.test(value[end - 1])) end--
         const runs = shapeLine(faces, value, style, embedding, start, end)
         const fits = advance(runs) <= width
@@ -127,8 +131,8 @@ export function paragraph(faces: Face[], text: string, style: LayoutOptions): Pa
       // Exponential probes bound work on long paragraphs with narrow lines.
       let best = candidate(first)
       if (best.canExtend) {
-        let upper = points.length
-        for (let step = 1; first + step < points.length; step *= 2) {
+        let upper = count
+        for (let step = 1; first + step < count; step *= 2) {
           const next = candidate(first + step)
           if (!next.canExtend) {
             upper = next.i
@@ -149,13 +153,13 @@ export function paragraph(faces: Face[], text: string, style: LayoutOptions): Pa
       // break. Adjacent soft hyphens all render the same prefix.
       while (!best.fits && best.i > first) {
         let i = best.i - 1
-        while (i > first && points[i] > best.prefixEnd) {
+        while (i > first && point(i) > best.prefixEnd) {
           i--
         }
         best = candidate(i)
       }
       emit(start, best.end, best.runs)
-      start = points[best.i]
+      start = point(best.i)
       first = best.i + 1
     }
   }
